@@ -349,13 +349,15 @@ function setTime(t){document.querySelectorAll('.time').forEach(e=>e.classList.to
 const hintE=$('#hint');
 function arrow(show,wait){hintE.hidden=!show;hintE.classList.toggle('wait',!!wait)}
 const letters=(s,far)=>[...s].map((c,i)=>{if(c=='\n')return '<br>';const a=i*2.39,d=far*(.55+((i*37)%10)/18);return `<span style="--x:${(Math.cos(a)*d).toFixed(0)}px;--y:${(Math.sin(a)*d*.8-18).toFixed(0)}px;--r:${(i*53)%90-45}deg;--d:${(i*(far>80?24:28))}ms">${c}</span>`}).join('');
-let finish=null,lock=0,t0=0,jump=null;
+let finish=null,hold=0,lock=0,t0=0,jump=null;
 function pose(time,k,x,v){setTime(time);if(!loop.src.endsWith(`l-${k}.png`)){loop.src=`l-${k}.png`;again(loop,'pop')}const [w,h]=LS[k];px(loop,{width:w*cell,height:h*cell,left:W*x-w*cell/2,top:G-h*cell+3});mus={rate:1};music(v,time)}
 function go2(n){const z=ST[n],o=ST[cur];
  if(z.tru&&o&&o.mid){lock=1;t0=performance.now();jump=()=>{clearTimeout(tid);render(n,1)};const x=mid.querySelector('.txt');x.classList.remove('in');x.innerHTML=letters(o.mid,64);x.classList.add('out');sfx('melt');tid=setTimeout(()=>render(n,1),1080);return}if(!z.seq&&!z.wait)return render(n,1);
  lock=1;arrow(1,(z.seq||[]).reduce((a,q)=>a+q[4],z.wait||0)>1000);clearInterval(timer);nar.hidden=dlg.hidden=sav.hidden=mid.hidden=cont.hidden=true;app.style.setProperty('--t','.75s');
  t0=performance.now();jump=()=>{clearTimeout(tid);lock=0;render(n,1)};
- if(!z.seq){paint(n,1);tid=setTimeout(()=>{lock=0;render(n,1,1)},z.wait);return}
+ if(!z.seq){paint(n,1);const show=()=>{lock=0;render(n,1,1)};tid=setTimeout(show,z.wait);
+  jump=()=>{clearTimeout(tid);const a=z.wash&&wash.getAnimations&&wash.getAnimations()[0];if(!a)return show();
+   const c=Math.max(1428,+a.currentTime||0);a.currentTime=c;a.playbackRate=2.5;jump=()=>{};tid=setTimeout(show,Math.max(0,z.wait-c)/2.5)};return}
  const q=[...(z.seq||[]),[z.time,z.loop,z.x,z.bgm,z.wait]];
  const run=()=>{const a=q.shift();if(!a){lock=0;return render(n,1)}pose(...a);tid=setTimeout(run,a[4])};run()}
 let painted=-1,taps=0;
@@ -380,7 +382,7 @@ function paint(n,dir){const z=ST[n],p=ST[cur]||{};painted=n;
  if(z.dark||z.lit){const w=document.querySelectorAll('.wd');if(dir>0){w.forEach(e=>{e.style.transition='none';e.classList.toggle('dark',!!z.lit);void e.offsetWidth;e.style.transition=''})}requestAnimationFrame(()=>w.forEach(e=>e.classList.toggle('dark',!!z.dark)))}
  document.querySelectorAll('.bx').forEach(e=>e.style.visibility=e.dataset.b==z.box?'visible':'hidden');
  if(dir>0&&p.box==1&&z.box==2)sfx('box');
- if(dir>0&&z.wash)again(wash,'go');else wash.classList.remove('go');
+ if(dir>0&&z.wash)again(wash,'go');else if(dir<0)wash.classList.remove('go');
  if(dir>0&&z.fx)sfx(z.fx);
  if(z.ext&&!mus.ext&&mt)step=176;mus={rate:z.rate,soft:z.soft,ext:z.ext};music(z.bgm,z.time,z.cut)}
 function render(n,dir,done){clearInterval(timer);clearTimeout(tid);lock=0;finish=null;const z=ST[n];taps=0;
@@ -403,7 +405,7 @@ function render(n,dir,done){clearInterval(timer);clearTimeout(tid);lock=0;finish
   if(dir>0){sp.textContent='';gh.textContent=t;timer=setInterval(step,z.count?95:z.fast?48:55);finish=()=>{clearInterval(timer);sp.textContent=t;gh.textContent='';finish=null}}else sp.textContent=t}
  back.hidden=false;
  arrow(!z.btn)}
-function next(){if(cur<0)return;if(lock){if(performance.now()-t0>900)jump();return}if(finish)return finish();const z=ST[cur];if(z.btn)return;if(z.blank&&++taps<4){sfx('dead');const l=$('#lamp');l.style.setProperty('--o',taps*.28);again(l,'try');return}if(cur>=ST.length-1)return ending();sfx(z.blank?'alive':'tap');go2(cur+1)}
+function next(){const now=performance.now();if(cur<0||now<hold)return;if(lock){if(now-t0>900){hold=now+400;jump()}return}if(finish)return finish();const z=ST[cur];if(z.btn)return;if(z.blank&&++taps<4){sfx('dead');const l=$('#lamp');l.style.setProperty('--o',taps*.28);again(l,'try');return}if(cur>=ST.length-1)return ending();sfx(z.blank?'alive':'tap');go2(cur+1)}
 function ending(){arrow(0);save(-1);$('#end').hidden=false;again($('#end'),'in');back.hidden=true;mus={rate:1,ext:1};music(.55,'day')}
 const KEY='loop-continue-pos';
 function save(n){try{n<4?n<0&&localStorage.removeItem(KEY):localStorage.setItem(KEY,n)}catch(e){}}
